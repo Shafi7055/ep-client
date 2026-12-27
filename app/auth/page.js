@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
-import { saveAuthToken } from '../lib/auth.js';
+import { saveAuthRole, saveAuthToken } from '../lib/auth.js';
 
 const apiUrl = 'http://localhost:8001/api/auth';
 
@@ -40,6 +40,7 @@ export default function AuthPage() {
       }
 
       saveAuthToken(result.token);
+      saveAuthRole(result.role);
       router.push('/events');
     } catch (error) {
       setMessage(error.message || 'Could not connect to the API.');

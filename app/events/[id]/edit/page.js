@@ -4,7 +4,11 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 
-import { clearAuthToken, getAuthToken } from '../../../lib/auth.js';
+import {
+  clearAuthToken,
+  getAuthRole,
+  getAuthToken,
+} from '../../../lib/auth.js';
 
 const apiUrl = 'http://localhost:8001/api/events';
 
@@ -23,6 +27,11 @@ export default function EditEventPage() {
   const [authRequired, setAuthRequired] = useState(false);
 
   useEffect(() => {
+    if (getAuthRole() !== 'admin') {
+      router.replace('/events');
+      return;
+    }
+
     async function loadEvent() {
       try {
         const response = await fetch(`${apiUrl}/${id}`);

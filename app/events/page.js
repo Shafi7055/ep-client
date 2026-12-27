@@ -3,7 +3,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
-import { clearAuthToken, getAuthToken } from "../lib/auth.js";
+import {
+  clearAuthToken,
+  getAuthRole,
+  getAuthToken,
+} from "../lib/auth.js";
 
 const apiUrl = "http://localhost:8001/api/events";
 
@@ -12,10 +16,12 @@ export default function EventsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   // কম্পোনেন্টটি মাউন্ট হওয়ার পর একবারই ইভেন্টগুলো লোড হবে, কারণ dependency array খালি ([])
   useEffect(() => {
     setIsAuthenticated(Boolean(getAuthToken()));
+    setIsAdmin(getAuthRole() === "admin");
 
     async function loadEvents() {
       try {
@@ -59,7 +65,12 @@ export default function EventsPage() {
         if (response.status === 401) {
           clearAuthToken();
           setIsAuthenticated(false);
+          setIsAdmin(false);
           setError("Your session expired. Sign in again to manage events.");
+          return;
+        }
+        if (response.status === 403) {
+          setError("Admins only.");
           return;
         }
         throw new Error("Could not delete event");
@@ -77,6 +88,7 @@ export default function EventsPage() {
   function signOut() {
     clearAuthToken();
     setIsAuthenticated(false);
+    setIsAdmin(false);
     setError("");
   }
 
@@ -84,7 +96,11 @@ export default function EventsPage() {
     <main>
       <h1>Events</h1>
       <nav aria-label="Event navigation">
-        <Link href="/events/new">Create an event</Link>
+        {isAuthenticated ? (
+          <Link href="/events/new">Create an event</Link>
+        ) : (
+          <Link href="/auth">Sign in to create an event</Link>
+        )}
         {" · "}
         {isAuthenticated ? (
           <button type="button" onClick={signOut}>Sign out</button>
@@ -108,10 +124,14 @@ export default function EventsPage() {
             <p>Type: {event.type}</p>
             <p>Location: {event.location}</p>
             <p>Date: {event.date}</p>
-            <Link href={`/events/${event.id}/edit`}>Edit</Link>{" "}
-            <button type="button" onClick={() => deleteEvent(event.id)}>
-              Delete
-            </button>
+            {isAdmin && (
+              <>
+                <Link href={`/events/${event.id}/edit`}>Edit</Link>{" "}
+                <button type="button" onClick={() => deleteEvent(event.id)}>
+                  Delete
+                </button>
+              </>
+            )}
           </li>
         ))}
       </ul>
